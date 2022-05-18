@@ -9,7 +9,6 @@ hide empty members
 skinparam shadowing false
 ' STYLE END
 
-
 class "GameStyle" as GameStyle << (E, LightSteelBlue) enum >> { 
   ~description : String
   ~sevenCardStud
@@ -59,14 +58,74 @@ class "BetAction" as BetAction << (E, LightSteelBlue) enum >> {
   ~allIn
   ~start 
 }
+class "MainGameViewController" as MainGameViewController << (C, DarkSeaGreen) >> { 
+  -pokerGame
+  ~coordinator : (AlertPresentable &
+                            StartButtonCoordinating &
+                            SeedMoneyChangeViewCoordinating)?
+  -gameSettingStackView
+  -playerListStackView
+  -playerListScrollView : UIScrollView
+  -userHandStackView
+  -potNCallMoneyStackView
+  -playerStackViewCollection : [(UIStackView,UIStackView)]
+  ~viewDidLoad()
+  ~viewDidAppear(_:)
+  -gameStart()
+  -setObservers()
+  ~startButtonTapped()
+  ~seedMoneyModifyButtonTapped(seedMoney:initPocketMoney:)
+  -isValidInformation(with:among:) 
+  playerHandReloadWithPlayerName(_:)
+  playerMoneyModified(_:)
+  potNCallMoneyModified(_:)
+  updateUI(_:)
+  seedMoneySettingButtonPushed(_:)
+  gameStyleChanged(_:)
+  gamePlayerChanged(_:)
+  bettingButtonPushed(_:) 
+}
+class "BulletinBoardStylePresentable" as BulletinBoardStylePresentable << (P, GoldenRod) protocol >> { 
+  ~bulletinBoard : UIView 
+}
+class "StartButtonViewControllerDelegate" as StartButtonViewControllerDelegate << (P, GoldenRod) protocol >> { 
+  ~startButtonTapped() 
+}
+class "StartButtonViewController" as StartButtonViewController << (C, DarkSeaGreen) >> { 
+  ~coordinator : StartButtonViewControllerDelegate?
+  ~bulletinBoard
+  -startButton : UIButton
+  ~viewDidLoad() 
+  -designateBulletinBoard()
+  -designateStartButton() 
+  startButtonTouched(_:)
+  clearAreaTouched(_:) 
+}
+class "SeedMoneyChangeViewControllerDelegate" as SeedMoneyChangeViewControllerDelegate << (P, GoldenRod) protocol >> { 
+  ~modifyButtonPushed(seedMoney:initPocketMoney:) 
+}
+class "SeedMoneyChangeViewController" as SeedMoneyChangeViewController << (C, DarkSeaGreen) >> { 
+  ~coordinator : SeedMoneyChangeViewControllerDelegate?
+  ~bulletinBoard
+  -seedMoneyTextField
+  -pocketMoneyTextField
+  -textFieldDelegate
+  ~viewDidLoad()
+  -addGestures()
+  -makeUIs() 
+  cancelButtonPushed(_:)
+  okButtonPushed(_:)
+  clearAreaTouched(_:)
+  nothing(_:) 
+}
 class "Dealer" as Dealer << (C, DarkSeaGreen) >> { 
   -deck : Deck
   ~init(initMoney:)
+  ~resetSelf()
+  ~newDeck()
   ~shuffleDeck()
   ~sendCard(to:howMany:)
-  ~sendStartHand(to:howMany:)
-  ~newDeck()
-  ~resetSelf() 
+  ~sendStartHand(to:howMany:) 
 }
 class "PokerGame" as PokerGame << (C, DarkSeaGreen) >> { 
   -currentGameStyle : GameStyle
@@ -89,7 +148,7 @@ class "PokerGame" as PokerGame << (C, DarkSeaGreen) >> {
   ~modifyMoneySettings(seedMoney:initPocketMoney:)
   ~givePot(to:)
   ~checkPenniless()
-  ~playersWithoutFold()
+  ~playersIncludeDealerWithoutFold()
   ~showParticipatnsInfo(do:)
   ~showGameStyle(do:)
   ~showPotNCallMoney(do:)
@@ -106,8 +165,8 @@ class "PlayingCard" as PlayingCard << (C, DarkSeaGreen) >> {
 }
 class "Deck" as Deck << (S, SkyBlue) struct >> { 
   -cards : [PlayingCard]
+  ~count : Int
   ~init()
-  ~count()
   ~shuffle()
   ~popOneCard()
   ~newDeck()
@@ -163,17 +222,19 @@ class "PokerScore" as PokerScore << (C, DarkSeaGreen) >> {
   ~highCard : CardNumber?
   ~init(pokerRank:highCard:) 
 }
-class "CoordinatorDismissible" as CoordinatorDismissible << (P, GoldenRod) protocol >> { 
-  ~dismissCoordinator(_:) 
-}
 class "AppCoordinator" as AppCoordinator << (C, DarkSeaGreen) >> { 
   ~childCoordinators : [Coordinator]
   -vc : MainGameViewController?
   ~init(viewController:)
   ~start()
-  ~presentAlert(alert:)
   ~dismissVC(_:)
   ~dismissAll(_:) 
+  presentAlert(alert:) 
+  dismissCoordinator(_:) 
+  presentStartButton() 
+  startButtonTapped(_:) 
+  presentSeedMoneyChangeViewController() 
+  modifyButtonPushed(_:seedMoney:initPocketMoney:) 
 }
 class "StartButtonViewCoordinatorDelegate" as StartButtonViewCoordinatorDelegate << (P, GoldenRod) protocol >> { 
   ~startButtonTapped(_:) 
@@ -192,7 +253,7 @@ class "StartButtonViewCoordinator" as StartButtonViewCoordinator << (C, DarkSeaG
 class "SeedMoneyChangeViewCoordinatorDelegate" as SeedMoneyChangeViewCoordinatorDelegate << (P, GoldenRod) protocol >> { 
   ~modifyButtonPushed(_:seedMoney:initPocketMoney:) 
 }
-class "SeedMoneyViewCoordinator" as SeedMoneyViewCoordinator << (C, DarkSeaGreen) >> { 
+class "SeedMoneyChangeViewCoordinator" as SeedMoneyChangeViewCoordinator << (C, DarkSeaGreen) >> { 
   ~childCoordinators : [Coordinator]
   ~delegate : (SeedMoneyChangeViewCoordinatorDelegate &
                         CoordinatorDismissible)?
@@ -209,92 +270,23 @@ class "Coordinator" as Coordinator << (P, GoldenRod) protocol >> {
   ~dismissVC(_:)
   ~dismissAll(_:) 
 }
-class "MainGameViewController" as MainGameViewController << (C, DarkSeaGreen) >> { 
-  ~pokerGame
-  ~coordinator : AppCoordinator?
-  ~gameSettingStackView
-  ~playerListStackView
-  ~playerListScrollView : UIScrollView
-  ~userHandStackView
-  ~potNCallMoneyStackView
-  ~playerStackViewCollection : [UIStackView]
-  ~playerHandReloadWithPlayerName(_:)
-  ~playerMoneyModified(_:)
-  ~potNCallMoneyModified(_:)
-  ~updateUI(_:)
-  ~seedMoneySettingButtonPushed(_:)
-  ~gameStyleChanged(_:)
-  ~gamePlayerChanged(_:)
-  ~bettingButtonPushed(_:)
-  ~viewDidLoad()
-  ~viewDidAppear(_:)
-  -gameStart()
-  -setObservers()
-  ~preferredStatusBarStyle : UIStatusBarStyle
-  -makeUIs()
-  -createPlayerUIs()
-  -designateGameSettingStackView()
-  -designatePotNCallMoneyStackView()
-  -setSegmentController()
-  -setSeedMoneyButton()
-  -designateUserHandStackView()
-  -designatePlayerListScrollStackView()
-  -setPlayerStackView(with:pokerScore:money:)
-  -createNInsertBettingButtons(to:)
-  -createPlayerInfoStackView(with:pokerScore:money:)
-  -createCardStackView(with:)
-  -setPotNCallMoneyLabel()
-  -addCard2CardView(with:stackView:)
-  -transformCardStringToCardFileName(with:)
-  -updatePlayerUIs()
-  -modifyRawCardInfoToDisplay(cards:isUser:)
-  -presentWinnerModal(whoIs:)
-  ~presentPennilessModal(whoIs:)
-  ~presentErrorAlert(error:)
-  ~startButtonTapped()
-  ~seedMoneyModifyButtonTapped(seedMoney:initPocketMoney:) 
+class "CoordinatorDismissible" as CoordinatorDismissible << (P, GoldenRod) protocol >> { 
+  ~dismissCoordinator(_:) 
 }
-class "BulletinBoardStylePresentable" as BulletinBoardStylePresentable << (P, GoldenRod) protocol >> { 
-  ~bulletinBoard : UIView 
+class "AlertPresentable" as AlertPresentable << (P, GoldenRod) protocol >> { 
+  ~presentAlert(alert:) 
 }
-class "StartButtonViewControllerDelegate" as StartButtonViewControllerDelegate << (P, GoldenRod) protocol >> { 
-  ~startButtonTapped() 
+class "StartButtonCoordinating" as StartButtonCoordinating << (P, GoldenRod) protocol >> { 
+  ~presentStartButton() 
 }
-class "StartButtonViewController" as StartButtonViewController << (C, DarkSeaGreen) >> { 
-  ~coordinator : StartButtonViewControllerDelegate?
-  ~bulletinBoard
-  -startButton : UIButton
-  ~startButtonTouched(_:)
-  ~clearAreaTouched(_:)
-  ~viewDidLoad()
-  -designateBulletinBoard()
-  -designateStartButton() 
+class "SeedMoneyChangeViewCoordinating" as SeedMoneyChangeViewCoordinating << (P, GoldenRod) protocol >> { 
+  ~presentSeedMoneyChangeViewController() 
 }
-class "SeedMoneyChangeViewControllerDelegate" as SeedMoneyChangeViewControllerDelegate << (P, GoldenRod) protocol >> { 
-  ~modifyButtonPushed(seedMoney:initPocketMoney:) 
-}
-class "SeedMoneyChangeViewController" as SeedMoneyChangeViewController << (C, DarkSeaGreen) >> { 
-  ~coordinator : SeedMoneyChangeViewControllerDelegate?
-  ~bulletinBoard
-  -seedMoneyTextField
-  -pocketMoneyTextField
-  -textFieldDelegate
-  ~cancelButtonPushed(_:)
-  ~okButtonPushed(_:)
-  ~clearAreaTouched(_:)
-  ~nothing(_:)
-  ~viewDidLoad()
-  -setTextFieldsDelegate()
-  -designateBulletinBoard()
-  -designateTextFieldStackView()
-  -createTextFieldStackView()
-  -createOkCancelStackView()
-  -designateOkCancelStackView() 
-}
+
 PlayingCard *-up- CardSuits: Association
 PlayingCard *-up- CardNumber: Association
-Deck *-right- PlyingCard: Association
-Player *-up- Deck: Association
+Deck *-up- PlyingCard: Association
+Player *-left- Deck: Association
 Player *-up- PokerScore: Association
 Player *-up- BetAction: Association
 Players *-up- "many" Player: Association
@@ -304,32 +296,28 @@ PokerGame*-up- GameStyle: Association
 PokerGame*-up- PlayerCount: Association
 PokerScore *-up- PokerRank: Association
 PokerScore *-up- CardNumber: Association
-
 MainGameViewController *-down- PokerGame: Association
 
-AppCoordinator *-down- SeedMoneyViewCoordinator: child
-AppCoordinator *-down- StartButtonViewCoordinator: child
 
-AppCoordinator *-left- MainGameViewController: present
-SeedMoneyViewCoordinator *-down- SeedMoneyViewController: present
-StartButtonViewCoordinator *-down- StartButtonViewController: present
+StartButtonCoordinating <|-up- AppCoordinator: inherits
+StartButtonViewController <|-up- StartButtonViewCoordinator: present
+SeedMoneyChangeViewCoordinating <|-up- AppCoordinator: inherits
+SeedMoneyChangeViewController <|-up- SeedMoneyChangeViewCoordinator: present
 
+MainGameViewController <|-- AppCoordinator: present
 
+BulletinBoardStylePresentable <|-up- StartButtonViewController : confirms to
+BulletinBoardStylePresentable <|-up- SeedMoneyChangeViewController : confirms to
 Player <|-- Dealer : inherits
-Coordinator <|.. CoordinatorDismissible : inherits
 Coordinator <|-- AppCoordinator : inherits
-CoordinatorDismissible <|.. AppCoordinator : confirms to
+AlertPresentable <|-up- AppCoordinator : inherits
+CoordinatorDismissible <|-up- AppCoordinator : inherits
 StartButtonViewCoordinatorDelegate <|-- AppCoordinator : inherits
 SeedMoneyChangeViewCoordinatorDelegate <|-- AppCoordinator : inherits
-Coordinator <|.. StartButtonViewCoordinatorDelegate : inherits
 Coordinator <|-- StartButtonViewCoordinator : inherits
-StartButtonViewControllerDelegate <|-- StartButtonViewCoordinator : inherits
-Coordinator <|.. SeedMoneyChangeViewCoordinatorDelegate : inherits
-Coordinator <|-- SeedMoneyViewCoordinator : inherits
-SeedMoneyChangeViewControllerDelegate <|-- SeedMoneyViewCoordinator : inherits
-Coordinator <|.. StartButtonViewControllerDelegate : confirms to
-BulletinBoardStylePresentable <|.. StartButtonViewController : confirms to
-Coordinator <|.. SeedMoneyChangeViewControllerDelegate : confirms to
-BulletinBoardStylePresentable <|.. SeedMoneyChangeViewController : confirms to
+StartButtonViewControllerDelegate <|.. StartButtonViewCoordinator : confirms to
+Coordinator <|-- SeedMoneyChangeViewCoordinator : inherits
+SeedMoneyChangeViewControllerDelegate <|.. SeedMoneyChangeViewCoordinator : confirms to
+
 @enduml
 ```
